@@ -1,0 +1,65 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080d1c" />
+    <meta name="description" content="Steer your rocket through three zones, dodge meteors, and collect stars." />
+    <title>Meteor Dash</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell" aria-label="Meteor Dash game">
+      <header class="hud">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">&#10022;</span>
+          <span>Meteor <strong>Dash</strong></span>
+        </div>
+        <div class="scorebox"><span>Score</span><strong id="score">0</strong></div>
+        <div class="scorebox best"><span>Best</span><strong id="best">0</strong></div>
+        <button id="muteButton" class="sound-button" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
+          <span class="speaker" aria-hidden="true"></span>
+          <span id="soundLabel">On</span>
+        </button>
+      </header>
+
+      <section class="game-card" aria-label="Flight deck">
+        <canvas id="game" tabindex="-1" aria-label="Flight area. Drag, hold a direction button, or use the left and right arrow keys to steer."></canvas>
+        <div class="flight-hud">
+          <div class="zone-status">
+            <span class="zone-track" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="zoneName" role="status">Earth Orbit</span>
+          </div>
+          <span id="shieldStatus" class="shield-status" role="status"></span>
+        </div>
+
+        <div id="startScreen" class="overlay start-overlay">
+          <h1>Ready, pilot?</h1>
+          <p>Dodge meteors and collect stars.</p>
+          <button id="playButton" class="primary" type="button">Launch <span aria-hidden="true">&#8599;</span></button>
+        </div>
+
+        <div id="gameOverScreen" class="overlay result-overlay" hidden>
+          <h2 id="resultTitle">Flight complete</h2>
+          <dl class="results">
+            <div><dt>Final score</dt><dd id="finalScore">0</dd></div>
+            <div><dt>Personal best</dt><dd id="finalBest">0</dd></div>
+            <div class="result-zone"><dt>Zone reached</dt><dd id="finalZone">Earth Orbit</dd></div>
+          </dl>
+          <button id="againButton" class="primary" type="button">Play again <span aria-hidden="true">&#8635;</span></button>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Game controls">
+        <button id="leftButton" class="move-button" type="button" aria-label="Move left">
+          <span aria-hidden="true">&#8592;</span>
+        </button>
+        <p>Drag to steer <span>or use arrow keys</span></p>
+        <button id="rightButton" class="move-button" type="button" aria-label="Move right">
+          <span aria-hidden="true">&#8594;</span>
+        </button>
+      </section>
+    </main>
+  </body>
+</html>
