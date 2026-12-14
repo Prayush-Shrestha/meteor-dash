@@ -35,3 +35,10 @@ Built-in ImageGen produced the menu art in `public/art/`. The prompts used a wid
 - `earth-orbit.webp` shows a close Earth with a turquoise orbital rim and a thin band of orbital debris.
 - `asteroid-belt.webp` shows a stream of rust-colored rocks and copper dust.
 - `deep-space.webp` shows a distant violet ringed planet through a lilac nebula.
+
+The animated hero uses four additional ImageGen layers in `public/art/`. The original cover is used for Reduced Effects.
+
+- `hero-orbit-plate.webp` uses the original cover as a reference, with the rocket, exhaust, and meteors removed. The shader moves the planet surface while retaining the dark lighting and blue atmosphere.
+- `hero-rocket.webp` isolates the cover's brass-and-white spacecraft with its cyan canopy, leaving its exhaust for the live animation.
+- `hero-meteor.webp` isolates one charcoal asteroid with silver ridges and ember-red cracks, reused at different depths.
+- `hero-exhaust.webp` uses a white-hot source and an amber filament trail that fades into transparency.

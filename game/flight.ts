@@ -8,6 +8,9 @@ const STEP = 1 / 120;
 const ROW_START = -36;
 const COMBO_LIMIT = 5;
 const ROCK_RADIUS = 19;
+const IGNITION_LENGTH = .48;
+const ZONE_FADE_LENGTH = .9;
+const LABEL_LENGTH = .75;
 
 type FlightOptions = {
   mode: Mode; skin: SkinId; settings: Settings;
@@ -20,7 +23,7 @@ type Item = {
   spin: number; drift: number; phase: number; gone: boolean;
 };
 type Row = { y: number; items: Item[]; moving: boolean; cleared: boolean };
-type Spark = { sprite: Phaser.GameObjects.Arc; life: number; duration: number; dx: number; dy: number };
+type Spark = { sprite: Phaser.GameObjects.Arc | Phaser.GameObjects.Rectangle; life: number; duration: number; dx: number; dy: number };
 type Feedback = { text: Phaser.GameObjects.Text; life: number };
 
 export function createFlight(parent: HTMLElement, options: FlightOptions) {
@@ -53,7 +56,9 @@ class FlightScene extends Phaser.Scene {
   private readonly hull = new Phaser.Geom.Polygon(HULL.flat());
   private observer?: ResizeObserver;
   private ship!: Phaser.GameObjects.Image;
+  private previousSky!: Phaser.GameObjects.Image;
   private sky!: Phaser.GameObjects.Image;
+  private previousLandmark!: Phaser.GameObjects.Image;
   private landmark!: Phaser.GameObjects.Image;
   private dust: Phaser.GameObjects.TileSprite[] = [];
   private effects!: Phaser.GameObjects.Graphics;
@@ -74,6 +79,8 @@ class FlightScene extends Phaser.Scene {
   private nextTrail = 0;
   private nextUpdate = 0;
   private crashTime = 0;
+  private ignition = 0;
+  private zoneFade = 0;
   private ready = false;
 
   constructor(private readonly parent: HTMLElement, private readonly options: FlightOptions) {
@@ -84,7 +91,9 @@ class FlightScene extends Phaser.Scene {
 
   create() {
     makeTextures(this);
+    this.previousSky = this.add.image(0, 0, "sky-" + this.view.zone).setOrigin(0).setVisible(false);
     this.sky = this.add.image(0, 0, "sky-" + this.view.zone).setOrigin(0);
+    this.previousLandmark = this.add.image(0, 0, "landmark-" + this.view.zone).setDepth(1).setVisible(false);
     this.landmark = this.add.image(0, 0, "landmark-" + this.view.zone).setDepth(1).setAlpha(.74);
     this.dust = [0, 1].map((depth) => this.add.tileSprite(0, 0, WIDTH, 1, "stardust-" + depth).setOrigin(0).setDepth(2 + depth));
     this.ship = this.add.image(WIDTH / 2, 0, "ship-" + this.options.skin).setDepth(8);
@@ -155,6 +164,7 @@ class FlightScene extends Phaser.Scene {
     this.nextWave = 5;
     this.nextShield = 8;
     this.routeLane = 2;
+    this.ignition = this.options.settings.reduced ? 0 : IGNITION_LENGTH;
     this.ship.setX(WIDTH / 2).setRotation(0).setVisible(true);
     this.setBackground();
     this.paint();
@@ -178,11 +188,17 @@ class FlightScene extends Phaser.Scene {
       if (this.index > 0) this.nextWave -= shift;
     }
     this.sky.setDisplaySize(WIDTH, height);
+    this.previousSky.setDisplaySize(WIDTH, height);
     for (const layer of this.dust) layer.setSize(WIDTH, height);
     this.paint();
   }
 
-  private setBackground() {
+  private setBackground(previous?: MissionId) {
+    this.zoneFade = previous && !this.options.settings.reduced ? ZONE_FADE_LENGTH : 0;
+    if (previous && this.zoneFade > 0) {
+      this.previousSky.setTexture("sky-" + previous).setDisplaySize(WIDTH, this.height);
+      this.previousLandmark.setTexture("landmark-" + previous);
+    }
     this.sky.setTexture("sky-" + this.view.zone).setDisplaySize(WIDTH, this.height);
     this.landmark.setTexture("landmark-" + this.view.zone);
   }
@@ -240,8 +256,9 @@ class FlightScene extends Phaser.Scene {
     this.view.elapsed += dt;
     const zone = zoneAt(this.options.mode, this.view.elapsed);
     if (zone !== this.view.zone) {
+      const previous = this.view.zone;
       this.view.zone = zone;
-      this.setBackground();
+      this.setBackground(previous);
       this.label(WIDTH / 2, Math.max(82, this.height * .26), missions[zone].name, missions[zone].accent);
     }
     this.timeSinceStar -= dt;
@@ -290,10 +307,7 @@ class FlightScene extends Phaser.Scene {
     this.rows = this.rows.filter((row) => row.items.some((item) => !item.gone));
     this.updateMission();
     this.nextTrail -= dt;
-    if (this.view.status === "flying" && this.nextTrail <= 0) {
-      this.nextTrail = this.options.settings.reduced ? .075 : .026;
-      this.spark(this.ship.x - Math.sin(this.ship.rotation) * 24, this.ship.y + 25, 0xffc66b, -.13 * this.velocity, 76, .23, 2.6);
-    }
+    if (this.view.status === "flying" && this.nextTrail <= 0) this.exhaust();
     if (this.view.elapsed >= this.nextUpdate) {
       this.nextUpdate = this.view.elapsed + .09;
       this.publish();
@@ -391,7 +405,7 @@ class FlightScene extends Phaser.Scene {
       this.timeSinceStar = 4.1;
       const points = 10 * this.view.combo;
       this.view.score += points;
-      this.burst(x, y, 0xffd977, 14);
+      this.burst(x, y, 0xffd977, 10 + this.view.combo * 3);
       this.label(x, y - 15, "+" + points, "#ffdd87");
       this.audio.play("star", 1 + (this.view.combo - 1) * .09);
     }
@@ -431,8 +445,20 @@ class FlightScene extends Phaser.Scene {
     this.options.onView({ ...this.view });
   }
 
-  private spark(x: number, y: number, color: number, dx: number, dy: number, life: number, radius: number) {
-    this.particles.push({ sprite: this.add.circle(x, y, radius, color).setDepth(7), life, duration: life, dx, dy });
+  private exhaust() {
+    const boost = 1 + this.ignition / IGNITION_LENGTH;
+    const x = this.ship.x - Math.sin(this.ship.rotation) * 24;
+    const y = this.ship.y + 25;
+    this.nextTrail = this.options.settings.reduced ? .075 : .026 / boost;
+    this.spark(x, y, 0xffc66b, -.13 * this.velocity, 76 * boost, .23, 2.6 * boost, boost > 1);
+    if (boost > 1) this.spark(x, y, 0xa4deff, Math.sin(this.distance) * 22, 112, .17, 1.8, true);
+  }
+
+  private spark(x: number, y: number, color: number, dx: number, dy: number, life: number, radius: number, streak = false) {
+    const sprite = streak
+      ? this.add.rectangle(x, y, radius * 3.2, radius, color).setRotation(Math.atan2(dy, dx))
+      : this.add.circle(x, y, radius, color);
+    this.particles.push({ sprite: sprite.setDepth(7), life, duration: life, dx, dy });
   }
 
   private burst(x: number, y: number, color: number, count: number) {
@@ -440,7 +466,8 @@ class FlightScene extends Phaser.Scene {
     for (let i = 0; i < total; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = Phaser.Math.Between(43, 150);
-      this.spark(x, y, i % 5 ? color : 0xfff4db, Math.cos(angle) * speed, Math.sin(angle) * speed, Phaser.Math.FloatBetween(.2, .53), Phaser.Math.FloatBetween(1, 3));
+      this.spark(x, y, i % 5 ? color : 0xfff4db, Math.cos(angle) * speed, Math.sin(angle) * speed,
+        Phaser.Math.FloatBetween(.2, .53), Phaser.Math.FloatBetween(1, 3), !this.options.settings.reduced && i % 3 !== 0);
     }
   }
 
@@ -448,10 +475,12 @@ class FlightScene extends Phaser.Scene {
     const text = this.add.text(clamp(x, 57, WIDTH - 57), y, label, {
       fontFamily: "system-ui, sans-serif", fontStyle: "bold", fontSize: "14px", color, stroke: "#091125", strokeThickness: 4,
     }).setOrigin(.5).setDepth(10);
-    this.feedback.push({ text, life: .75 });
+    this.feedback.push({ text, life: LABEL_LENGTH });
   }
 
   private stepEffects(dt: number) {
+    this.ignition = Math.max(0, this.ignition - dt);
+    this.zoneFade = Math.max(0, this.zoneFade - dt);
     this.particles = this.particles.filter((spark) => {
       spark.life -= dt;
       if (spark.life <= 0) { spark.sprite.destroy(); return false; }
@@ -463,7 +492,11 @@ class FlightScene extends Phaser.Scene {
     this.feedback = this.feedback.filter((item) => {
       item.life -= dt;
       if (item.life <= 0) { item.text.destroy(); return false; }
-      item.text.y -= (this.options.settings.reduced ? 5 : 27) * dt;
+      if (!this.options.settings.reduced) {
+        const pop = clamp((LABEL_LENGTH - item.life) / .26, 0, 1);
+        item.text.y -= 27 * dt;
+        item.text.setScale(1 + .19 * Math.sin(pop * Math.PI));
+      }
       item.text.setAlpha(Math.min(1, item.life * 4));
       return true;
     });
@@ -478,10 +511,19 @@ class FlightScene extends Phaser.Scene {
     this.dust[1].tilePositionX = reduced ? 0 : (this.ship.x - WIDTH / 2) * .047;
     this.landmark.setPosition(WIDTH / 2 + (reduced ? 0 : (WIDTH / 2 - this.ship.x) * .06),
       this.height * .46 + Math.sin(parallax * .0006) * 28);
+    const oldOpacity = (this.zoneFade / ZONE_FADE_LENGTH) ** 2;
+    this.previousSky.setVisible(oldOpacity > 0);
+    this.previousLandmark.setVisible(oldOpacity > 0).setPosition(this.landmark.x, this.landmark.y).setAlpha(.74 * oldOpacity);
+    this.sky.setAlpha(1 - oldOpacity);
+    this.landmark.setAlpha(.74 * (1 - oldOpacity));
     const fx = this.effects.clear();
     if (this.ship.visible) {
-      const length = reduced ? 12 : 13 + Math.sin(this.distance * .2) * 4;
+      const length = reduced ? 12 : 13 + Math.sin(this.distance * .2) * 4 + this.ignition * 56;
       const x = this.ship.x - Math.sin(this.ship.rotation) * 20, y = this.ship.y + 20;
+      if (this.ignition > 0) {
+        const pulse = this.ignition / IGNITION_LENGTH;
+        fx.lineStyle(1.5, 0xffcd88, pulse * .6).strokeEllipse(x, y + 11, 16 + (1 - pulse) * 49, 5 + (1 - pulse) * 12);
+      }
       fx.fillStyle(0xff9b4e, .87).fillTriangle(x - 5, y, x + 5, y, x - Math.sin(this.ship.rotation) * length, y + length);
       fx.fillStyle(0xfff2be, 1).fillTriangle(x - 2, y, x + 2, y, x, y + length * .66);
     }
@@ -492,10 +534,13 @@ class FlightScene extends Phaser.Scene {
     if (!reduced && this.view.shield === "broken" && this.shieldBreak > .92) {
       const time = (1.25 - this.shieldBreak) / .33;
       fx.lineStyle(2, 0xafefef, .9 * (1 - time)).strokeCircle(this.ship.x, this.ship.y, 28 + 31 * time);
+      fx.lineStyle(1, 0x70ffd9, .48 * (1 - time)).strokeCircle(this.ship.x, this.ship.y, 21 + 26 * time);
     }
     if (!reduced && this.view.status === "crashing" && this.crashTime > .19) {
       const time = (.48 - this.crashTime) / .29;
+      fx.fillStyle(0xff813c, .2 * (1 - time)).fillCircle(this.ship.x, this.ship.y, 11 + 22 * time);
       fx.lineStyle(2, 0xffd397, .86 * (1 - time)).strokeCircle(this.ship.x, this.ship.y, 14 + 43 * time);
+      fx.lineStyle(1, 0xff9869, .5 * (1 - time)).strokeCircle(this.ship.x, this.ship.y, 9 + 31 * time);
     }
   }
 }

@@ -100,7 +100,7 @@ export function Flight({ mode }: { mode: Mode }) {
     <main className={"flight-page zone-" + view.zone}>
       <header className="flight-header">
         <Link prefetch={false} href={exit} className="icon-button" aria-label={isEndless ? "Back to command" : "Back to missions"}><ArrowLeft size={21} /></Link>
-        <div className="flight-title"><span className="eyebrow">{isEndless ? "ENDLESS MODE" : mission?.title.toUpperCase()}</span><h1>{missions[view.zone].name}</h1></div>
+        <div className="flight-title" aria-live="polite"><span className="eyebrow">{isEndless ? "ENDLESS MODE" : mission?.title.toUpperCase()}</span><h1 key={view.zone}>{missions[view.zone].name}</h1></div>
         <button type="button" className="icon-button" aria-label={paused ? "Resume" : "Pause"} disabled={view.status !== "flying" && !paused} onClick={() => control(paused ? "resume" : "pause")}>{paused ? <Play size={20} /> : <Pause size={20} />}</button>
       </header>
       <div className="flight-layout">
@@ -120,7 +120,7 @@ export function Flight({ mode }: { mode: Mode }) {
             <div ref={parent} className="phaser-host" />
             {!ready || (!loaded && !error && canFly) ? <div className="board-loading" role="status">Preparing flight…</div> : null}
             {view.shield !== "off" && <div className={"shield-flag " + view.shield} role="status">{view.shield === "active" ? <Shield size={15} /> : <ShieldOff size={15} />}{view.shield === "active" ? "Shield active" : "Shield broken"}</div>}
-            {view.combo > 1 && view.status === "flying" && <div className="combo-flag"><Sparkles size={14} /> ×{view.combo} combo</div>}
+            {view.combo > 1 && view.status === "flying" && <div key={view.combo} className="combo-flag"><Sparkles size={14} /> ×{view.combo} combo</div>}
             {error && <div className="flight-overlay"><h2>Flight couldn’t load</h2><button className="button primary" type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Try again</button></div>}
             {ready && !canFly && <div className="flight-overlay"><span className="overlay-icon"><LockKeyhole size={24} /></span><h2>Mission locked</h2><p>Complete the previous mission to open this route.</p><Link prefetch={false} className="button primary" href="/missions/">Mission selection <ArrowRight size={17} /></Link></div>}
             {loaded && readyView && canFly && !error && <div className="flight-overlay launch-overlay">

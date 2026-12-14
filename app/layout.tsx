@@ -5,6 +5,8 @@ import "@fontsource-variable/space-grotesk/index.css";
 import { Header } from "@/components/command";
 import { ProfileProvider } from "@/components/profile";
 import "./globals.css";
+import "./motion.css";
+import "./hero-orbit.css";
 
 export const metadata: Metadata = {
   title: "Meteor Dash — Arcade Flight",

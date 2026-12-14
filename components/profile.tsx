@@ -104,6 +104,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  useEffect(() => {
+    if (ready) document.documentElement.dataset.effects = profile.settings.reduced ? "reduced" : "full";
+  }, [ready, profile.settings.reduced]);
+
   function commit(transform: (previous: Profile) => Profile) {
     if (!ready) return;
     const next = transform(current.current);

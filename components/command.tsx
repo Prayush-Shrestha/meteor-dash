@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowDownUp, ArrowLeftRight, ArrowRight, ArrowUpRight, AudioLines, Check, CircleHelp, Crosshair, Earth, Gauge, Home, LockKeyhole, Orbit, Play, Rocket, Settings2, Shield, Sparkles, Star, Trophy, Warehouse } from "lucide-react";
 import { missionIds, missions, skins, type MissionId, type Settings } from "@/game/catalog";
+import { HeroOrbit } from "./hero-orbit";
 import { earnedStars, unlocked, useProfile } from "./profile";
 
 const navigation = [
@@ -76,10 +77,11 @@ function MissionsGrid({ detailed = false }: { detailed?: boolean }) {
 }
 
 export function Command() {
-  const { profile } = useProfile();
+  const { profile, ready } = useProfile();
   return (
     <main className="site-width command-page">
       <section className="hero">
+        {ready && !profile.settings.reduced && <HeroOrbit />}
         <div className="hero-content">
           <p className="eyebrow hero-tag"><span /> ENDLESS ARCADE</p>
           <h1>Meteor<br /> <em>Dash</em></h1>
@@ -140,7 +142,7 @@ export function SettingsPanel() {
   const { profile, ready, setSetting } = useProfile();
   const items: { key: keyof Settings; name: string; description: string; icon: typeof AudioLines }[] = [
     { key: "sound", name: "Sound effects", description: "Play sounds for pickups, shields, and impacts.", icon: AudioLines },
-    { key: "reduced", name: "Reduced effects", description: "Reduce particles, disable parallax, and shorten the crash effect.", icon: Sparkles },
+    { key: "reduced", name: "Reduced effects", description: "Skip menu motion and parallax. Use fewer particles and a shorter crash effect.", icon: Sparkles },
   ];
   return (
     <main className="site-width subpage settings-page">

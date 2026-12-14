@@ -1,0 +1,58 @@
+[data-effects="full"] :is(.hero-content, .best-card, .page-heading) {
+  animation: lift-in .44s cubic-bezier(.2, .7, .3, 1) both;
+}
+
+[data-effects="full"] .best-card { animation-delay: .14s; }
+
+[data-effects="full"] :is(.mission-card, .skin-card) {
+  animation: lift-in .36s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+
+[data-effects="full"] :is(.mission-card, .skin-card):nth-child(2) { animation-delay: .07s; }
+[data-effects="full"] :is(.mission-card, .skin-card):nth-child(3) { animation-delay: .14s; }
+
+[data-effects="full"] .flight-title h1 { animation: lift-in .32s ease-out both; }
+[data-effects="full"] .flight-overlay { animation: fade-in .17s ease-out both; }
+[data-effects="full"] .flight-overlay > :is(.overlay-icon, h2, .flight-results, .medal-row) {
+  animation: lift-in .27s .03s ease-out backwards;
+}
+
+[data-effects="full"] .combo-flag { animation: badge-pop .28s cubic-bezier(.2, .8, .35, 1) both; }
+[data-effects="full"] .shield-flag.active { animation: badge-pop .26s cubic-bezier(.2, .8, .35, 1) both; }
+[data-effects="full"] .shield-flag.broken { animation: shield-break .29s ease-out both; }
+
+[data-effects="full"] .result-overlay .medal-row .earned {
+  animation: badge-pop .36s .11s cubic-bezier(.2, .8, .35, 1) backwards;
+}
+
+[data-effects="full"] .result-overlay .medal-row .earned:nth-child(2) { animation-delay: .22s; }
+[data-effects="full"] .result-overlay .medal-row .earned:nth-child(3) { animation-delay: .33s; }
+
+@media (hover: hover) {
+  [data-effects="full"] :is(a.mission-card, .button, .skin-rocket) { transition: transform .18s ease-out; }
+  [data-effects="full"] a.mission-card:hover { transform: translateY(-3px); }
+  [data-effects="full"] .button:not(:active, :disabled):hover { transform: translateY(-2px); }
+  [data-effects="full"] .skin-card:is(:hover, :focus-within) .skin-rocket { transform: translateY(-7px) rotate(11deg); }
+}
+
+@keyframes lift-in {
+  from { opacity: .55; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+
+@keyframes badge-pop {
+  0% { opacity: .55; transform: scale(.86); }
+  55% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes shield-break {
+  25% { transform: translateX(3px) rotate(2deg); }
+  58% { transform: translateX(-2px) rotate(-1deg); }
+  100% { transform: none; }
+}
